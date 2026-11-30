@@ -1,8 +1,6 @@
 package org.firstinspires.ftc.teamcode.robot.core.control.controllers;
 
 
-import com.pedropathing.utils.Timer;
-
 public class PID {
     /*
     * Kp = Coefficient of the proportional response to error (i.e. if error is high, increase power to compensate)
@@ -17,7 +15,6 @@ public class PID {
     public double tauD            = 0.0;
     public double clampI          = Integer.MAX_VALUE;
     public double IZone           = Integer.MAX_VALUE;
-    private Timer plantTimer;
     private boolean first = true; // first flag to prevent exploding derivative values
 
     public void setStaticTolerance(double staticTolerance) { this.staticTolerance = staticTolerance; }
@@ -34,9 +31,6 @@ public class PID {
     }
 
     private void init(double staticTolerance, double tauD, double clampI, double IZone) {
-        plantTimer = new Timer();
-        plantTimer.reset();
-
         setStaticTolerance(staticTolerance);
         setTauD(tauD);
         setClampI(clampI);
@@ -47,7 +41,6 @@ public class PID {
         first = true;
         // reset running quantities
         lastMeasurement = 0.0;
-        lastTimestamp = plantTimer.seconds();
         integral = 0.0;
         dFilter = 0.0;
     }
@@ -57,7 +50,6 @@ public class PID {
     }
 
     public double compute(double measurement, double feedforward) {
-        double timestamp = plantTimer.seconds();
         double deltaTime = timestamp - lastTimestamp;
         lastTimestamp = timestamp;
         // clip dt
@@ -92,6 +84,7 @@ public class PID {
         return compute(measurement, measurement);
     }
 
+    // term gains
     public static class Gains {
         public double Kp, Ki, Kd, Kf, Ks;
         public Gains(double Kp, double Ki, double Kd, double Kf, double Ks) {
@@ -105,5 +98,16 @@ public class PID {
         public Gains(double Kp, double Ki, double Kd)  {
             this(Kp, Ki, Kd, 0.0, 0.0);
         }
+    }
+
+    // additional parameters
+    public static class Parameters {
+        public double statTol, tauD, clampI, zoneI;
+
+        public Parameters(double staticTolerance, double tauD, double clampI, double zoneI) {
+            statTol = staticTolerance; this.tauD = tauD; this.clampI = clampI; this.zoneI = zoneI;
+        }
+
+        public Parameters() { this(1.0, 1.0, Double.MAX_VALUE, Double.MIN_VALUE); }
     }
 }

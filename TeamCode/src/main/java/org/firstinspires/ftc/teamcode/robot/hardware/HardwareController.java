@@ -6,6 +6,7 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
+import org.firstinspires.ftc.teamcode.robot.MissionControl;
 import org.firstinspires.ftc.teamcode.robot.hardware.mechanisms.Intake;
 import org.firstinspires.ftc.teamcode.robot.hardware.mechanisms.Shooter;
 
@@ -31,23 +32,26 @@ public class HardwareController {
     // trackers
     private Pose currentGoalPose;
 
+    private MissionControl mc = MissionControl.instance();
+
     /**
      * Instantiate devices and set all to default configuration
      *
      * @param hardwareMap HardwareMap object
      */
-    public HardwareController(HardwareMap hardwareMap, Follower follower, Team team) {
+    public HardwareController(Follower follower, Team team) {
         this.follower = follower;
         this.team = team;
+        HardwareMap h = mc.hardwareMap();
 
         /* DRIVETRAIN */
-        leftFront =  hardwareMap.get(DcMotorEx.class, "leftFront");
-        leftBack =   hardwareMap.get(DcMotorEx.class, "leftBack");
-        rightFront = hardwareMap.get(DcMotorEx.class, "rightFront");
-        rightBack =  hardwareMap.get(DcMotorEx.class, "rightBack");
+        leftFront =  h.get(DcMotorEx.class, "leftFront");
+        leftBack =   h.get(DcMotorEx.class, "leftBack");
+        rightFront = h.get(DcMotorEx.class, "rightFront");
+        rightBack =  h.get(DcMotorEx.class, "rightBack");
 
-        intake = new Intake(hardwareMap);
-        shooter = new Shooter(hardwareMap);
+        intake = new Intake();
+        shooter = new Shooter();
 
         setDefaults();
     }

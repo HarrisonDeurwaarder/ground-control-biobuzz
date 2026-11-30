@@ -21,17 +21,17 @@ public class AxonSV {
         this.params = params;
         // instantiate devices
         servo = misCtrl.hardwareMap().get(ServoImplEx.class, params.servoName);
-        encoder = misCtrl.hardwareMap().get(AnalogInput.class, params.servoName);
+        encoder = misCtrl.hardwareMap().get(AnalogInput.class, params.encoderName);
         maxVoltage = encoder.getMaxVoltage();
     }
 
     /* GETTERS & SETTERS */
 
-    public double position() { return encoder.getVoltage() / maxVoltage * 360.0 * params.GEARING; } // getter---degrees
+    public double position() { return encoder.getVoltage() / maxVoltage * 360.0 * params.GEARING + params.OFFSET; } // getter---degrees
 
     public void position(double degrees, ConstrainMethod constrain) {
         // apply external gearing
-        degrees /= params.GEARING;
+        degrees = (degrees - params.OFFSET) / params.GEARING;
         degrees = applyConstrain(degrees, constrain);
         servo.setPosition(degrees);
     }
@@ -60,12 +60,13 @@ public class AxonSV {
         private String encoderName;
 
         public ConstrainMethod DEFAULT_CONSTRAIN;
-        public double GEARING, DEG_MIN, DEG_MAX;
+        public double GEARING, OFFSET, DEG_MIN, DEG_MAX;
 
-        public AxonParameters(String servoName, String encoderName, ConstrainMethod defaultConstrain, double gearing, double degMin, double degMax) {
+        public AxonParameters(String servoName, String encoderName, ConstrainMethod defaultConstrain, double gearing, double offset, double degMin, double degMax) {
             this.servoName = servoName; this.encoderName = encoderName;
             this.DEFAULT_CONSTRAIN = defaultConstrain;
-            this.GEARING = gearing; this.DEG_MIN = degMin; this.DEG_MAX = degMax;
+            this.GEARING = gearing; this.OFFSET = offset;
+            this.DEG_MIN = degMin; this.DEG_MAX = degMax;
         }
     }
 }

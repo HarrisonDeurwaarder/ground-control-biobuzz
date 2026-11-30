@@ -26,7 +26,7 @@ public class Shooter {
 
     // flywheel
     public static double FLYWHEEL_GEARING = 1.0;
-    public static PIDGains flywheelGains = new PIDGains(0.0, 0.0, 0.0, 0.0, 0.0);
+    public static PID.Gains flywheelGains = new PID.Gains(0.0, 0.0, 0.0, 0.0, 0.0);
     public static double toF = 1.0;
     private final LinearInterpolation flywheelInterpolation = new LinearInterpolation(
             point(0.0, 0.0),
