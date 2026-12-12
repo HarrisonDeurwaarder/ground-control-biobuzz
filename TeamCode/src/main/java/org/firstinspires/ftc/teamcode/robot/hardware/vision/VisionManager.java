@@ -7,7 +7,7 @@ import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.teamcode.robot.core.control.filters.TimeDependentLP;
+import org.firstinspires.ftc.teamcode.legacy.TimeDependentLP;
 import org.firstinspires.ftc.teamcode.robot.core.math.linalg.Vector;
 
 import java.util.ArrayList;

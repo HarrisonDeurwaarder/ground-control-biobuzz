@@ -11,6 +11,8 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.teamcode.robot.core.control.filters.AlphaBeta;
+import org.firstinspires.ftc.teamcode.robot.core.control.filters.LowPassFilter;
 
 import java.util.OptionalDouble;
 import java.util.concurrent.TimeUnit;
@@ -92,6 +94,9 @@ public class Constants {
         public static long MIN_DT = 1_000_000L;
         public static long MAX_DT = 50_000_000L;
 
+        // BATTERY
+        public static LowPassFilter.Parameters VOLTAGE_FILTER_PARAMS = new LowPassFilter.Parameters(0.9);
+
         // MANIFEST
         public static String PREFIX = "entry";
     }
@@ -101,5 +106,8 @@ public class Constants {
 
         public static double AXON_MIN_DEG = 0.0;
         public static double AXON_MAX_DEG = 350.0;
+        public static AlphaBeta.Parameters SERVO_AB_PARAMETERS = new AlphaBeta.Parameters(0.004);
+
+        public static AlphaBeta.Parameters MOTOR_AB_PARAMETERS = new AlphaBeta.Parameters(0.004);
     }
 }

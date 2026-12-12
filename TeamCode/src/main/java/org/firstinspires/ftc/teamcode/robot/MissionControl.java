@@ -1,31 +1,43 @@
 package org.firstinspires.ftc.teamcode.robot;
 
+import androidx.annotation.RequiresPermission;
+
 import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.teamcode.robot.core.actions.essential.Action;
 import org.firstinspires.ftc.teamcode.robot.Constants;
 import org.firstinspires.ftc.teamcode.robot.core.actions.essential.Actions;
 import org.firstinspires.ftc.teamcode.robot.core.actions.essential.LambdaAction;
+import org.firstinspires.ftc.teamcode.robot.core.control.filters.LowPassFilter;
 import org.firstinspires.ftc.teamcode.robot.core.math.Helpers;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 public class MissionControl {
     private static MissionControl instance;
-    private ArrayList<Task> tasks;
+    private final ArrayList<Task> tasks;
+    private final ArrayList<Readout> readouts;
     private Task active;
 
-    // SHARED VARIABLES
-    private long resetTimestamp, dt;
-    private long lastTime = -1;
+    // --- SHARED VARIABLES ---
     private Follower follower;
     private HardwareMap hardwareMap;
+    // dt
+    private long resetTimestamp, dt;
+    private long lastTime = -1;
+    // voltage
+    private LowPassFilter batteryVoltageFilter = new LowPassFilter(Constants.MissionControl.VOLTAGE_FILTER_PARAMS);
+    private double voltage;
+    private VoltageSensor battery =
+
 
     public enum ResetBehavior { DELETE, CLEAR, NONE }
 
@@ -34,11 +46,11 @@ public class MissionControl {
     private MissionControl() { /* needless constructor, but restricts access */ }
 
 
-
     /* GETTERS & SETTERS */
 
     public Task active() { return active; }
     public ArrayList<Task> tasks() { return tasks; }
+    public double voltage() { return voltage; }
 
     public HardwareMap hardwareMap() { return hardwareMap; } // getter
     public void hardwareMap(HardwareMap h) { hardwareMap = h; } // setter
@@ -63,7 +75,7 @@ public class MissionControl {
     }
 
     public Follower follower() { // getter/maker
-        if (follower == null) return new Follower(
+        if (follower == null) follower = new Follower(
                 new PinpointLocalizer(hardwareMap, Constants.Pedro.pinpoint),
                 new Mecanum(hardwareMap, Constants.Pedro.drivetrain),
                 new Foresight(Constants.Pedro.foresight)
@@ -82,6 +94,9 @@ public class MissionControl {
         dt = (lastTime < 0L) ? Constants.MissionControl.MIN_DT : time - lastTime;
         // clamp to safe ranges (prevents extreme updates)
         dt = Helpers.clamp(dt, Constants.MissionControl.MIN_DT, Constants.MissionControl.MAX_DT);
+
+        /* COMPUTE SHARED VARIABLES */
+        voltage = batteryVoltageFilter.apply()
     }
 
 
@@ -104,6 +119,18 @@ public class MissionControl {
 
 
     /* NESTED CLASSES */
+
+    public static class Readout<T> {
+        private final Supplier<T> supplier;
+        private final T fallback;
+        private final boolean persistent;
+
+        public Readout(Supplier<T> supplier, T fallback, boolean persistent) {
+            this.supplier = supplier; this.fallback = fallback; this.persistent = persistent;
+            // add readout to bulk list to be updated/reset
+
+        }
+    }
 
     public static class Manifest {
         private final HashMap<String, Entry<?>> entries = new HashMap<>();
