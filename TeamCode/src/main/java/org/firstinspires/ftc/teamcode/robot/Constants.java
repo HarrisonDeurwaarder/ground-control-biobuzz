@@ -95,7 +95,8 @@ public class Constants {
         public static long MAX_DT = 50_000_000L;
 
         // BATTERY
-        public static LowPassFilter.Parameters VOLTAGE_FILTER_PARAMS = new LowPassFilter.Parameters(0.9);
+        public static LowPassFilter.Parameters VOLTAGE_FILTER_PARAMS = new LowPassFilter.Parameters(0.2);
+        public static long VOLTAGE_REQUIRED_STALENESS = 200;
 
         // MANIFEST
         public static String PREFIX = "entry";
