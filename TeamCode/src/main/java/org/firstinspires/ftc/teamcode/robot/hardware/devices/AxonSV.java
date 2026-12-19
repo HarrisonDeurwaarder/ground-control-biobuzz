@@ -19,27 +19,36 @@ public class AxonSV {
     private MissionControl misCtrl = MissionControl.instance();
 
     public enum ConstrainMethod { CLAMP, WRAP, NONE }
-    public enum Controller { IDLE, POSITION, VELOCITY, PTP }
+    public enum Controller { IDLE, POSITION, VELOCITY, PTP, MIRROR }
 
     private Controller activeController = Controller.IDLE;
 
     // periodically-updated trackers
-    private AlphaBeta abEstimator = new AlphaBeta(Constants.Hardware.SERVO_AB_PARAMETERS);
-    private double xt, vt;
+    private AlphaBeta abEstimator = new AlphaBeta(Constants.Hardware.SV_AB_PARAMETERS);
+    private double position = 0.0, xt = 0.0, vt = 0.0;
 
-    public AxonSV(Parameters params) {
-        this.params = params;
+    /* CONSTRUCTORS */
+
+    public AxonSV(Parameters parameters, boolean autoBind) {
+        this.params = parameters;
         // instantiate devices
         servo = misCtrl.hardwareMap().get(ServoImplEx.class, params.servoName);
         encoder = misCtrl.hardwareMap().get(AnalogInput.class, params.encoderName);
         maxVoltage = encoder.getMaxVoltage();
 
         servo.setPwmRange(new PwmControl.PwmRange(500, 2500));
+
+        // tag update() for automatic calls
+        if (autoBind) misCtrl.bind(this::update);
     }
+
+    public AxonSV(Parameters parameters) { this(parameters, false); }
 
     /* GETTERS & SETTERS */
 
-    public double position() { return encoder.getVoltage() / maxVoltage * 360.0 * params.gearing + params.offset; } // getter---degrees
+    public void idle() { activeController = Controller.IDLE; }
+
+    public double position() { return encoder.getVoltage() / maxVoltage * 350.0 * params.gearing + params.offset; } // getter---degrees
 
     public void position(double degrees) {
         // set the current controller to position---future updates will aim at position
@@ -66,6 +75,8 @@ public class AxonSV {
         // update loop will enforce
     }
 
+    public void mirror() { activeController = Controller.MIRROR; }
+
     /* FUNCTIONAL METHODS */
 
     // run every loop in MissionControl
@@ -75,26 +86,37 @@ public class AxonSV {
 
         // APPLY CORRECT CONTROLLER */
 
-        // IDLE requires no actions; position is handled by the Axon controller
+        double d = 0.0;
+        // IDLE disables the onboard PID
+        if (activeController == Controller.IDLE) { servo.setPwmDisable(); }
+        else { servo.setPwmEnable(); }
+
         if (activeController == Controller.VELOCITY) {
-            positionCmd(
-                    position() + misCtrl.dt() * vt
-            );
+            d = position() + misCtrl.dt() * vt;
         }
         else if (activeController == Controller.PTP) {
-            positionCmd(
-                    position() + Helpers.clamp(xt - position(), -misCtrl.dt(), misCtrl.dt())
-            );
+            d = position() + Helpers.clamp(xt - position(), -misCtrl.dt(), misCtrl.dt());
         }
-    }
+        else if (activeController == Controller.MIRROR) {
+            // mirrors any mode of the subject servo since all modes use positionCmd
+            d = params.mirrorCfg.servo.position();
+        }
 
-    /* HELPER METHODS */
+        positionCmd(d);
+    }
 
     public void positionCmd(double degrees) {
         // apply external gearing
-        degrees = (degrees - params.offset) / params.gearing;
-        degrees = applyConstrain(degrees, params.posCfg.constrain);
-        servo.setPosition(degrees / 350.0);
+        double d = (degrees - params.offset) / params.gearing;
+        d = applyConstrain(degrees, params.posCfg.constrain);
+        double p = d / 350.0;
+        // clip
+        p = Math.max(0.0, Math.min(p, 1.0));
+        // gate updates to a certain threshold OR to endpoints
+        if (Math.abs(position - p) > Constants.Hardware.AXON_MIN_UPDATE_DELTA || p == 0.0 || p == 1.0) {
+            position = p;
+            servo.setPosition(p);
+        }
     }
 
     /* HELPERS */
@@ -118,7 +140,7 @@ public class AxonSV {
 
         public ConstrainMethod constrain;
         public double gearing, offset, degMin, degMax;
-        public PositionConfig posCfg; public VelocityConfig velCfg; public PTPConfig ptpCfg;
+        public PositionConfig posCfg; public VelocityConfig velCfg; public PTPConfig ptpCfg; public MirrorConfig mirrorCfg;
 
         public Parameters(String servoName, String encoderName, ConstrainMethod constrain, double degMin, double degMax, double gearing, double offset) {
             this.servoName = servoName; this.encoderName = encoderName;
@@ -146,6 +168,8 @@ public class AxonSV {
         public void controller(VelocityConfig cfg) { velCfg = cfg; }
 
         public void controller(PTPConfig cfg) { ptpCfg = cfg; }
+
+        public void controller(MirrorConfig cfg) { mirrorCfg = cfg; }
     }
 
     /* CONTROLLER CONFIGS */
@@ -166,5 +190,11 @@ public class AxonSV {
         public ConstrainMethod constrain;
 
         public PTPConfig(ConstrainMethod constrain) { this.constrain = constrain; }
+    }
+
+    public static class MirrorConfig {
+        public AxonSV servo;
+
+        public MirrorConfig(AxonSV servo) { this.servo = servo; }
     }
 }

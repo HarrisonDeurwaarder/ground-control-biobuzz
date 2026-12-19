@@ -12,7 +12,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.robot.hardware.HardwareController;
 
 @Configurable
-@TeleOp(name="Motor", group="Test")
+@TeleOp(name="fpv", group="Test")
 public class FlywheelPIDTuner extends OpMode {
     protected Timer opmodeTimer;
     private TelemetryManager panels;

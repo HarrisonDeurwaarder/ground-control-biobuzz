@@ -9,7 +9,6 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.robot.core.actions.composite.CompositeAction;
 import org.firstinspires.ftc.teamcode.robot.hardware.HardwareController;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 
 public abstract class AutoBase extends OpMode {
@@ -36,11 +35,11 @@ public abstract class AutoBase extends OpMode {
         panels = PanelsTelemetry.INSTANCE.getTelemetry();
 
         // initialize and set up follower
-        follower = Constants.create(hardwareMap);
-        follower.setPose(getStartingPose());
-        follower.update();
+        //follower = Constants.create(hardwareMap);
+        //follower.setPose(getStartingPose());
+        //follower.update();
         // initialize custom auto objects
-        hwc = new HardwareController(hardwareMap, follower, HardwareController.Team.RED);
+        //hwc = new HardwareController(hardwareMap, follower, HardwareController.Team.RED);
 
         // construct paths to register in actions
         buildPaths();

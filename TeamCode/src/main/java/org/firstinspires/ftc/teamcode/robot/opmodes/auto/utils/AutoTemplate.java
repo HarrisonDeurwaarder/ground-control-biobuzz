@@ -74,7 +74,7 @@ class AutoTemplate extends AutoBase {
         // here's an example auto
         // you will much more often use SequentialAction than any other composite
         // you can reuse the same action, but it must be cloned
-        Action firstDelay = sequential(
+        /*Action firstDelay = sequential(
                 delay(3.0),
                 followPath(follower, toPose1)
         );
@@ -91,6 +91,6 @@ class AutoTemplate extends AutoBase {
                 sequential(
                         followPath(follower, toEnd)
                 )
-        );
+        );*/
     }
 }

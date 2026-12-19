@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.pedro.procedures.ForesightTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.MecanumTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.PinpointTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.Tests;
+import org.firstinspires.ftc.teamcode.robot.Constants;
 
 public class Tuning {
     // Tuners go here
@@ -19,7 +20,7 @@ public class Tuning {
 
     @Tuner
     public static Procedure tests() {
-        return new Tests(hardwareMap -> new Mecanum(hardwareMap, Constants.drivetrainConfig), null, null);
+        return new Tests(hardwareMap -> new Mecanum(hardwareMap, Constants.Pedro.drivetrain), null, null);
     }
 
     @Tuner
@@ -30,7 +31,7 @@ public class Tuning {
     @Tuner
     public static Procedure foresightTuner() {
         return new ForesightTuner(
-                (hardwareMap) -> new PinpointLocalizer(hardwareMap, Constants.localizerConfig),
-                (hardwareMap) -> new Mecanum(hardwareMap, Constants.drivetrainConfig));
+                (hardwareMap) -> new PinpointLocalizer(hardwareMap, Constants.Pedro.pinpoint),
+                (hardwareMap) -> new Mecanum(hardwareMap, Constants.Pedro.drivetrain));
     }
 }

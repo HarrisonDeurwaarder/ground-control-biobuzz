@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.robot.tests;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.teamcode.robot.hardware.mechanisms.Intake;
+import org.firstinspires.ftc.teamcode.robot.hardware.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.robot.opmodes.teleop.utils.TeleOpBase;
 
 @TeleOp(name="Basic Intake", group="Test")
@@ -26,7 +26,7 @@ public class BasicIntake extends TeleOpBase {
         // TOGGLE INTAKE/OUTTAKE
         if (gamepad1.leftBumperWasPressed()) { intake.toggleDirection(); }
         // TOGGLE FLOWER
-        if (gamepad1.bWasPressed()) { intake.toggleFlower(); }
+        //if (gamepad1.bWasPressed()) { intake.toggleFlower(); }
     }
 
     @Override

@@ -7,8 +7,8 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.teamcode.robot.MissionControl;
-import org.firstinspires.ftc.teamcode.robot.hardware.mechanisms.Intake;
-import org.firstinspires.ftc.teamcode.robot.hardware.mechanisms.Shooter;
+import org.firstinspires.ftc.teamcode.robot.hardware.subsystems.Intake;
+import org.firstinspires.ftc.teamcode.robot.hardware.subsystems.Shooter;
 
 @Configurable
 public class HardwareController {
@@ -50,8 +50,8 @@ public class HardwareController {
         rightFront = h.get(DcMotorEx.class, "rightFront");
         rightBack =  h.get(DcMotorEx.class, "rightBack");
 
-        intake = new Intake();
-        shooter = new Shooter();
+        //intake = new Intake();
+        //shooter = new Shooter();
 
         setDefaults();
     }

@@ -25,8 +25,8 @@ import java.util.function.Supplier;
 
 public class MissionControl {
     private static MissionControl instance;
-    private final ArrayList<Task> tasks;
-    private final ArrayList<Readout> readouts;
+    private final ArrayList<Task> tasks = new ArrayList<>();
+    private final ArrayList<Readout> readouts = new ArrayList<>();
     private Task active;
 
     // --- SHARED VARIABLES ---

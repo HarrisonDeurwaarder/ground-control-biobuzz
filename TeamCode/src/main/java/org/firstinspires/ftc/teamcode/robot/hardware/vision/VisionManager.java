@@ -7,7 +7,8 @@ import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.teamcode.legacy.TimeDependentLP;
+import org.firstinspires.ftc.teamcode.robot.Constants;
+import org.firstinspires.ftc.teamcode.robot.core.control.filters.VariableTimestampLPF;
 import org.firstinspires.ftc.teamcode.robot.core.math.linalg.Vector;
 
 import java.util.ArrayList;
@@ -68,7 +69,7 @@ public class VisionManager {
         private Vector p, v;
         private double confidence = 0.0; // neutral confidence score
         private int discreteAge = 0;
-        private TimeDependentLP lpfp = new TimeDependentLP(1.0, 3), lpfv = new TimeDependentLP(1.0, 3);
+        private VariableTimestampLPF lpfp = new VariableTimestampLPF(Constants.Vision.POSITION_FILTER_PARAMETERS), lpfv = new VariableTimestampLPF(Constants.Vision.VELOCITY_FILTER_PARAMETERS);
         private Timer timer = new Timer();
 
         // scratch objects
@@ -93,12 +94,12 @@ public class VisionManager {
             discreteAge += 1;
 
             // low-pass position results
-            canp = lpfp.apply(p);
+            //canp = lpfp.apply(p);
             // then compute velocity AND LOW PASS AGAIN (we love bias)
             Vector.sub(p, canp, canv);
             Vector.div(canv, dt, canv);
             // lp
-            canv = lpfv.apply(canv);
+            //canv = lpfv.apply(canv);
             // compute measurement vs. filtered errors for confidence
             Vector.sub(p, canp, errorp3d); errorp = errorp3d.mag();
             Vector.sub(v, canv, errorv3d); errorv = errorv3d.mag();

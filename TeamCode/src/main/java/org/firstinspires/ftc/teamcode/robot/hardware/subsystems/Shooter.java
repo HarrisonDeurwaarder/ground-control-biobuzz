@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.robot.hardware.mechanisms;
+package org.firstinspires.ftc.teamcode.robot.hardware.subsystems;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
@@ -13,9 +13,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.robot.core.control.controllers.ShootingWhileMoving;
 import org.firstinspires.ftc.teamcode.robot.core.math.linalg.Vector;
 import org.firstinspires.ftc.teamcode.robot.core.models.LinearInterpolation;
-import org.firstinspires.ftc.teamcode.robot.core.math.Helpers;
 import org.firstinspires.ftc.teamcode.robot.core.control.controllers.PID;
-import org.firstinspires.ftc.teamcode.robot.core.control.pid.PIDGains;
 import static org.firstinspires.ftc.teamcode.robot.core.math.linalg.Point.point;
 
 
@@ -104,7 +102,7 @@ public class Shooter {
     public void command(Vector goal) {
         // COMPUTE SWM ROBOT POSE
         Pose pose = follower.pose();
-        if (useSwM) { pose = swm.applyToPose(pose, Vector.zero(3), follower.velocity(), toF); }
+        //if (useSwM) { pose = swm.applyToPose(pose, Vector.zero(3), follower.velocity(), toF); }
 
         // COMPUTE TURRET ANGLE
         poseVect.set(pose.x(), pose.y());
@@ -187,14 +185,14 @@ public class Shooter {
 
     public void setTurretAngle(double degrees) {
         // apply safety transforms
-        double degrees1 = Helpers.snapDegreesAxon(
-                Helpers.boundDegrees(degrees - TURRET_OFFSET1)
-        );
-        double degrees2 = Helpers.snapDegreesAxon(
-                Helpers.boundDegrees(degrees - TURRET_OFFSET2)
-        );
+        //double degrees1 = Helpers.snapDegreesAxon(
+        //        Helpers.boundDegrees(degrees - TURRET_OFFSET1)
+        //);
+        //double degrees2 = Helpers.snapDegreesAxon(
+        //        Helpers.boundDegrees(degrees - TURRET_OFFSET2)
+        //);
         // push to Axons and apply known offsets
-        turret1.setPosition(degrees1 / 350.0);
-        turret2.setPosition(degrees2 / 350.0);
+        //turret1.setPosition(degrees1 / 350.0);
+        //turret2.setPosition(degrees2 / 350.0);
     }
 }

@@ -7,7 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.robot.hardware.HardwareController;
-import org.firstinspires.ftc.teamcode.robot.hardware.mechanisms.Shooter;
+import org.firstinspires.ftc.teamcode.robot.hardware.subsystems.Shooter;
 
 @Configurable
 @TeleOp(name="Turret Functions", group="Test")
@@ -38,8 +38,8 @@ public class TurretFunctionTest extends OpMode {
         //dashboard = FtcDashboard.getInstance();
 
         // initialize hwc
-        hwc = new HardwareController(hardwareMap, follower, HardwareController.Team.RED);
-        shooter = hwc.shooter();
+        //hwc = new HardwareController(hardwareMap, follower, HardwareController.Team.RED);
+        //shooter = hwc.shooter();
 
     }
 

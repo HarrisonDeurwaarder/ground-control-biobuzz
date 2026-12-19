@@ -9,7 +9,6 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.robot.core.actions.composite.ActionQueue;
 import org.firstinspires.ftc.teamcode.robot.hardware.HardwareController;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 
 public abstract class TeleOpBase extends OpMode {
@@ -37,15 +36,15 @@ public abstract class TeleOpBase extends OpMode {
         panels = PanelsTelemetry.INSTANCE.getTelemetry();
 
         // initialize and set up follower
-        follower = Constants.create(hardwareMap);
-        follower.setPose(
+        //follower = Constants.create(hardwareMap);
+        //follower.setPose(
                 // it is suggested to use blackboard for other aspects of auto that will impact teleop if auto fails
-                (Pose) blackboard.getOrDefault("Auto Pose", defaultStartingPose) // if auto fails, ensure teleop can recover correct odometry
-        );
+        //        (Pose) blackboard.getOrDefault("Auto Pose", defaultStartingPose) // if auto fails, ensure teleop can recover correct odometry
+        //);
         // initialize custom teleop objects
-        hwc = new HardwareController(hardwareMap, follower, HardwareController.Team.RED);
+        //hwc = new HardwareController(hardwareMap, follower, HardwareController.Team.RED);
         // action queue for scheduling parallel actions
-        queue = new ActionQueue();
+        //queue = new ActionQueue();
     }
 
     @Override

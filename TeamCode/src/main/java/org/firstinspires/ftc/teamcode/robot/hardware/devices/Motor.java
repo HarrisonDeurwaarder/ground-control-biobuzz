@@ -8,66 +8,103 @@ import com.qualcomm.robotcore.hardware.PIDCoefficients;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.robot.Constants;
 import org.firstinspires.ftc.teamcode.robot.MissionControl;
 import org.firstinspires.ftc.teamcode.robot.core.control.controllers.MITController;
+import org.firstinspires.ftc.teamcode.robot.core.control.controllers.PID;
 import org.firstinspires.ftc.teamcode.robot.core.control.filters.AlphaBeta;
 import org.firstinspires.ftc.teamcode.robot.core.math.Helpers;
 
 public class Motor {
     private Parameters params;
     private DcMotorEx motor;
+    private double ticksPerRev;
+    private MissionControl.Readout<Double> current;
     private MITController mitController; // this will be instantiated only if needed
+    private PID posPid, velPid;
 
     private MissionControl misCtrl = MissionControl.instance();
-    public enum Controller { IDLE, POSITION, VELOCITY, TORQUE, MIT }
+    public enum Controller { IDLE, POSITION, VELOCITY, TORQUE, MIT, MIRROR }
 
     private Controller activeController = Controller.IDLE;
+
+    private AlphaBeta abEstimator = new AlphaBeta(Constants.Hardware.MOTOR_AB_PARAMETERS);
+    private double power, torque, vt, pt;
 
     // DEFAULT RPMS
 
     public static final double RPM6000 = 1.0, RPM1620 = 1.0 / 3.7, RPM1150 = 1.0 / 5.2, RPM435 = 1.0 / 13.7, RPM312 = 1.0 / 19.2;
 
-    // --- PRODUCT SPECS ---
-    private static final double STALL_TORQUE = 0.144, // N*m
-            FREE_SPEED = 628.0 * Math.PI / 180.0, // deg/sec
-            RESISTANCE = 1.30, // ohms
-            TORQUE_CONSTANT = 0.259, // N*m / A
-            BACK_EMF_CONSTANT = 0.367 * 180 / Math.PI; // V / deg/sec
+    /* CONSTRUCTORS */
 
-    public Motor(Parameters params) {
-        this.params = params;
+    public Motor(Parameters parameters, boolean autoBind) {
+        this.params = parameters;
         // instantiate devices
         motor = misCtrl.hardwareMap().get(DcMotorEx.class, params.name);
+        ticksPerRev = motor.getMotorType().getTicksPerRev();
+
+        // attach a periodic current getter
+        current = misCtrl.new Readout<>(
+                () -> motor.getCurrent(CurrentUnit.AMPS),
+                0.0,
+                Constants.Hardware.CURRENT_UPDATE_PERIOD,
+                false
+        );
+
+        // tag update() for automatic calls
+        if (autoBind) misCtrl.bind(this::update);
     }
+
+    public Motor(Parameters parameters) { this(parameters, false); }
 
     /* GETTERS & SETTERS */
 
-    public double position() { motor.getCurrentPosition() } // getter---degrees
+    public double current() { return current.get(); }
 
-    public void position(double degrees) {
+    public void idle() { activeController = Controller.IDLE; }
+
+    public double position() { return motor.getCurrentPosition() / ticksPerRev + params.offset; } // getter---rotations
+
+    public void position(double rotations) {
         // set the current controller to position---future updates will aim at position
-        // fortunately, the onboard axon loop nullifies the need to manually update position
         activeController = Controller.POSITION;
-        positionCmd(degrees);
+        // instantiate pos controller
+        if (posPid == null) posPid = new PID(params.posCfg.gains, params.posCfg.params);
+        // change setpoint
+        pt = rotations;
+        posPid.changeSetpoint(rotations);
     }
 
     public double velocity() { return abEstimator.rate(); }
 
-    public void velocity(double degreesPerSecond) {
+    public void velocity(double rpm) {
         // set the current controller to velocity
         activeController = Controller.VELOCITY;
-        vt = degreesPerSecond;
-        // recurring loop will then enforce this velocity
+        // instantiate pos controller
+        if (velPid == null) velPid = new PID(params.velCfg.gains, params.velCfg.params);
+        // change setpoint
+        vt = rpm;
+        velPid.changeSetpoint(rpm);
     }
 
-    public void pointToPoint(double degrees, double maxDegreesPerSecond) {
+    public double torque() { return torque; }
+
+    public void torque(double torque) {
+        // set the current controller to torque
+        activeController = Controller.TORQUE;
+        // loop handles torque computation; just get setpoint
+        this.torque = torque;
+    }
+
+    public void mit(double rotations, double rpm) {
         // set the current controller to ptp
-        activeController = Controller.PTP;
-        xt = degrees;
-        // reuse the same vt
-        vt = maxDegreesPerSecond;
-        // update loop will enforce
+        activeController = Controller.MIT;
+        // instantiate pos controller
+        if (mitController == null) mitController = new MITController(params.mitCfg.params);
+        // change setpoints
+        pt = rotations; vt = rpm;
+        mitController.position(rotations); mitController.velocity(rpm);
     }
 
     /* FUNCTIONAL METHODS */
@@ -79,23 +116,48 @@ public class Motor {
 
         // APPLY CORRECT CONTROLLER */
 
-        // IDLE requires no actions; position is handled by the Axon controller
-        if (activeController == Controller.VELOCITY) {
-            positionCmd(
-                    position() + misCtrl.dt() * vt
-            );
+        // IDLE requires no actions
+        if (activeController == Controller.POSITION) {
+            // compute command from setpoint
+            torque = posPid.compute(position());
+            torqueCmd(torque);
         }
-        else if (activeController == Controller.PTP) {
-            positionCmd(
-                    position() + Helpers.clamp(xt - position(), -misCtrl.dt(), misCtrl.dt())
-            );
+        else if (activeController == Controller.VELOCITY) {
+            // compute command from setpoint
+            torque = velPid.compute(velocity());
+            torqueCmd(torque);
+        }
+        else if (activeController == Controller.TORQUE) {
+            // torque depends on voltage/current; hence, power must be changed periodically
+            torqueCmd(torque);
+        }
+        else if (activeController == Controller.MIT) {
+            // compute command from setpoint
+            torque = mitController.torque(position(), velocity());
+            torqueCmd(torque);
+        }
+        else if (activeController == Controller.MIRROR) {
+            // mirrors any mode of the subject motor since all modes use torqueCmd
+            torque = params.mirrorCfg.motor.torque();
+            torqueCmd(torque);
         }
     }
 
     /* HELPER METHODS */
 
     public void torqueCmd(double torque) {
-        // a
+        double vRatio = misCtrl.voltage() / 12.0; // current voltage / max voltage
+        double tauT = torque / (Constants.Hardware.GOBILDA_YELLOWJACKET.stallTorque * vRatio * params.gearing);
+        double omegaT = (velocity() * 2.0 * Math.PI * params.gearing) / (60.0 * Constants.Hardware.GOBILDA_YELLOWJACKET.freeSpeed * vRatio);
+
+        double p = tauT + omegaT;
+
+        // clip
+        p = Math.max(0.0, Math.min(p, 1.0));
+        // only update on an endpoint or above the minimum increment
+        if (Math.abs(power - p) >= Constants.Hardware.MOTOR_MIN_UPDATE_DELTA || p == 0.0 || p == 1.0) {
+            power = p; motor.setPower(power);
+        }
     }
 
     /* NESTED CLASSES */
@@ -106,7 +168,7 @@ public class Motor {
         public double gearing, offset;
         public DcMotorSimple.Direction direction;
         public DcMotor.ZeroPowerBehavior zpb;
-        public PositionConfig posCfg; public VelocityConfig velCfg; public PTPConfig ptpCfg;
+        public PositionConfig posCfg; public VelocityConfig velCfg; public MITConfig mitCfg; public MirrorConfig mirrorCfg;
 
         /* CONSTRUCTORS */
 
@@ -136,26 +198,42 @@ public class Motor {
 
         public void controller(VelocityConfig cfg) { velCfg = cfg; }
 
-        public void controller(PTPConfig cfg) { ptpCfg = cfg; }
+        public void controller(MITConfig cfg) { mitCfg = cfg; }
+
+        public void controller(MirrorConfig cfg) { mirrorCfg = cfg; }
     }
 
     /* CONTROLLER CONFIGS */
 
     public static class PositionConfig {
-        public PIDCoefficients coefs;
+        public PID.Gains gains; PID.Parameters params;
 
-        public PositionConfig(PIDCoefficients pidCoefficients) { coefs = pidCoefficients; }
+        public PositionConfig(PID.Gains gains, PID.Parameters parameters) {
+            this.gains = gains; params = parameters;
+        }
     }
 
     public static class VelocityConfig {
-        public PIDCoefficients coefs;
+        public PID.Gains gains; PID.Parameters params;
 
-        public VelocityConfig(PIDCoefficients pidCoefficients) { coefs = pidCoefficients; }
+        public VelocityConfig(PID.Gains gains, PID.Parameters parameters) {
+            this.gains = gains; params = parameters;
+        }
+
+        public VelocityConfig(PID.Gains gains) {
+            this.gains = gains; params = new PID.Parameters();
+        }
     }
 
-    public static class PTPConfig {
-        public ConstrainMethod constrain;
+    public static class MITConfig {
+        public MITController.Parameters params;
 
-        public PTPConfig(ConstrainMethod constrain) { this.constrain = constrain; }
+        public MITConfig(MITController.Parameters parameters) { params = parameters; }
+    }
+
+    public static class MirrorConfig {
+        public Motor motor;
+
+        public MirrorConfig(Motor motor) { this.motor = motor; }
     }
 }

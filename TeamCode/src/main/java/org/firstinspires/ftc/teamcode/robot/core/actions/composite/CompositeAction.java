@@ -1,13 +1,14 @@
 package org.firstinspires.ftc.teamcode.robot.core.actions.composite;
 
+import androidx.annotation.NonNull;
+
 import com.pedropathing.utils.Timer;
 
 import org.firstinspires.ftc.teamcode.robot.core.actions.essential.Action;
 
 import java.util.Arrays;
 
-abstract public class
-CompositeAction implements Action {
+abstract public class CompositeAction implements Action {
     // three subaction tracking arrays for 1) objects 2) completions 3) starts
     protected Action[] subactions;
     protected boolean[] completions;
@@ -50,4 +51,7 @@ CompositeAction implements Action {
             // action is already marked as INCOMPLETE
         };
     }
+    @NonNull
+    @Override
+    public abstract Action clone();
 }
