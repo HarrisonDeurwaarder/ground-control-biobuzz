@@ -10,12 +10,23 @@ import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.teamcode.robot.core.control.controllers.PID;
 import org.firstinspires.ftc.teamcode.robot.core.control.filters.AlphaBeta;
+import org.firstinspires.ftc.teamcode.robot.core.control.filters.Hysteresis;
 import org.firstinspires.ftc.teamcode.robot.core.control.filters.LowPassFilter;
 import org.firstinspires.ftc.teamcode.robot.core.control.filters.VariableTimestampLPF;
+import org.firstinspires.ftc.teamcode.robot.core.math.linalg.Point;
+import org.firstinspires.ftc.teamcode.robot.core.models.LinearInterpolation;
+import org.firstinspires.ftc.teamcode.robot.hardware.devices.AxonSV;
 import org.firstinspires.ftc.teamcode.robot.hardware.devices.Motor;
+import org.firstinspires.ftc.teamcode.robot.hardware.modules.Flywheel;
+import org.firstinspires.ftc.teamcode.robot.hardware.modules.Hood;
+import org.firstinspires.ftc.teamcode.robot.hardware.modules.IntakeStages;
+import org.firstinspires.ftc.teamcode.robot.hardware.modules.OctocanumDropPods;
+import org.firstinspires.ftc.teamcode.robot.hardware.modules.Turret;
 
 import java.util.OptionalDouble;
 import java.util.concurrent.TimeUnit;
@@ -157,14 +168,144 @@ public class Constants {
     public static class Subsystems {
         private Subsystems() { throw new AssertionError("No instances"); }
 
-        // FLYWHEEL
-        public Motor.Parameters flywheelLeaderParams = new Motor.Parameters(
+        public static Motor.Parameters FLYWHEEL_MOTOR1 = new Motor.Parameters(
                 "flywheel1", 1.0,
                 DcMotorSimple.Direction.FORWARD, DcMotor.ZeroPowerBehavior.BRAKE
         );
-        public Motor.Parameters flywheelFollowerParams = new Motor.Parameters(
+        public static Motor.Parameters FLYWHEEL_MOTOR2 = new Motor.Parameters(
                 "flywheel2", 1.0,
                 DcMotorSimple.Direction.FORWARD, DcMotor.ZeroPowerBehavior.BRAKE
+        );
+
+        public static LinearInterpolation FLYWHEEL_INTERPOLATION = new LinearInterpolation( // distance to rpm
+                Point.point(0.0, 0.0),
+                Point.point(1.0, 1.0)
+        );
+
+        public static Motor.VelocityConfig COARSE_CONTROLLER = new Motor.VelocityConfig(
+                new PID.Gains(0.0, 0.0, 0.0, 0.0, 0.0)
+        );
+        public static Motor.VelocityConfig FINE_CONTROLLER = new Motor.VelocityConfig(
+                new PID.Gains(0.0, 0.0, 0.0, 0.0, 0.0)
+        );
+
+        public static Hysteresis.Parameters HYSTERESIS_PARAMETERS = new Hysteresis.Parameters(
+                80.0, 30.0
+        );
+
+        public static Flywheel.ShotDetectionConfig SHOT_DETECTION_CONFIG = new Flywheel.ShotDetectionConfig(
+            HYSTERESIS_PARAMETERS,
+            0.2, 0.08, // ratio of the velocity error unexplained
+            100L, // lockout duration, millis
+            Math.pow(64.0 / 36.0, 2) * 5.51e-5, // rotational inertia, kg*m^2
+            5e-5 // coefficient of kinetic friction, N*m*s/rad
+        );
+
+        public static Flywheel.Parameters FLYWHEEL_PARAMETERS = new Flywheel.Parameters(
+                FLYWHEEL_MOTOR1, FLYWHEEL_MOTOR2,
+                3600.0,
+                FLYWHEEL_INTERPOLATION,
+                0.03, // % of target speed to classify as READY
+                0.05, // % of target speed to switch to FINE pid
+                FINE_CONTROLLER, COARSE_CONTROLLER
+        );
+
+        public static AxonSV.Parameters TURRET_SERVO1 = new AxonSV.Parameters(
+                "turret1", "turretEncoder1",
+                AxonSV.ConstrainMethod.WRAP, Servo.Direction.FORWARD,
+                0.0, 360.0, // hard limits, degrees
+                1.2, 0.0 // gearing/offset, degrees
+        );
+        public static AxonSV.Parameters TURRET_SERVO2 = new AxonSV.Parameters(
+                "turret2", "turretEncoder2",
+                AxonSV.ConstrainMethod.WRAP, Servo.Direction.FORWARD,
+                0.0, 360.0, // hard limits, degrees
+                1.2, 0.0 // gearing/offset, degrees
+        );
+
+        public static Turret.Parameters TURRET_PARAMETERS = new Turret.Parameters(
+                TURRET_SERVO1, TURRET_SERVO2,
+                0.0, // homing angle, degrees
+                2.0, // shooting tolerance, degrees
+                0.0, 360.0 // angle hard limits, applied prior to servo-specific hard limits
+        );
+
+        public static AxonSV.Parameters HOOD_SERVO = new AxonSV.Parameters(
+                "hood", "hoodEncoder",
+                AxonSV.ConstrainMethod.CLAMP, Servo.Direction.FORWARD,
+                60.0, 80.0, // hard stops, degrees
+                42.0 / 180.0 // gearing
+        );
+
+        public static LinearInterpolation HOOD_INTERPOLATION = new LinearInterpolation(
+                Point.point(0.0, 0.0),
+                Point.point(1.0, 1.0)
+        );
+
+        public static Hood.Parameters HOOD_PARAMETERS = new Hood.Parameters(
+            HOOD_SERVO, HOOD_INTERPOLATION,
+            70.0, // homing angle, degrees
+            2.0 // shooting tolerance, degrees
+        );
+
+        public static Motor.Parameters FRONT_INTAKE_MOTOR_PARAMETERS = new Motor.Parameters(
+                "intakeFront",
+                1.0 / 3.0, // gearing
+                DcMotorSimple.Direction.FORWARD, DcMotor.ZeroPowerBehavior.FLOAT,
+                0.8, // max power
+                0.0
+        );
+
+        public static Motor.Parameters BACK_INTAKE_MOTOR_PARAMETERS = new Motor.Parameters(
+                "intakeBack",
+                1.0 / 3.0, // gearing
+                DcMotorSimple.Direction.FORWARD, DcMotor.ZeroPowerBehavior.FLOAT,
+                0.8, // max power
+                0.0
+        );
+
+        public static IntakeStages.JamConfig JAM_CONFIG = new IntakeStages.JamConfig(
+            4.5, // flagged current, amps
+            600.0, // maximum velocity to flag, rpm
+            100L, // required INTAKE mode staleness to flag, millis
+            300L, // response duration, millis
+            -0.25 // response torque, N*m
+        );
+
+        public static IntakeStages.Parameters FRONT_INTAKE_PARAMETERS = new IntakeStages.Parameters(
+            FRONT_INTAKE_MOTOR_PARAMETERS,
+            0.3, // intake torque, N*m
+            -0.15 // outtake torque, N*m
+        );
+
+        public static IntakeStages.Parameters BACK_INTAKE_PARAMETERS = new IntakeStages.Parameters(
+                BACK_INTAKE_MOTOR_PARAMETERS,
+                0.3, // intake torque, N*m
+                -0.15 // outtake torque, N*m
+        );
+
+        public static AxonSV.Parameters LEFT_OCTO_SERVO_PARAMETERS = new AxonSV.Parameters(
+                "leftOcto", "leftOctoEncoder", AxonSV.ConstrainMethod.NONE,
+                Servo.Direction.FORWARD,
+                0.0, 360.0, // hard limits---unnecessary for binary-position servo
+                60.0 / 40.0, // gearing
+                0.0 // offset
+        );
+        public static AxonSV.Parameters RIGHT_OCTO_SERVO_PARAMETERS = new AxonSV.Parameters(
+                "rightOcto", "rightOctoEncoder", AxonSV.ConstrainMethod.NONE,
+                Servo.Direction.REVERSE,
+                0.0, 360.0, // hard limits---unnecessary for binary-position servo
+                60.0 / 40.0, // gearing
+                0.0 // offset
+        );
+
+        public static OctocanumDropPods.Parameters OCTO_POD_PARAMETERS = new OctocanumDropPods.Parameters(
+                LEFT_OCTO_SERVO_PARAMETERS, RIGHT_OCTO_SERVO_PARAMETERS,
+                0.0, // mecanum degrees
+                0.0, // traction degrees
+                3.5, // ready-classification tolerance
+                5.0, // asymmetry tolerance
+                200.0 // target drop-pod speed, deg/sec
         );
     }
 

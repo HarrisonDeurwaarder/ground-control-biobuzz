@@ -4,11 +4,13 @@ import androidx.annotation.RequiresPermission;
 
 import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
+import org.firstinspires.ftc.teamcode.robot.core.FieldManager;
 import org.firstinspires.ftc.teamcode.robot.core.actions.essential.Action;
 import org.firstinspires.ftc.teamcode.robot.Constants;
 import org.firstinspires.ftc.teamcode.robot.core.actions.essential.Actions;
@@ -32,6 +34,8 @@ public class MissionControl {
     // --- SHARED VARIABLES ---
     private Follower follower;
     private HardwareMap hardwareMap;
+    private FieldManager field;
+
     // dt
     private long resetTimestamp, dt;
     private long lastTime = -1;
@@ -51,11 +55,19 @@ public class MissionControl {
 
     public Task active() { return active; }
     public ArrayList<Task> tasks() { return tasks; }
-    public double voltage() { return voltage.get(); }
 
+    /* objects */
     public HardwareMap hardwareMap() { return hardwareMap; } // getter
     public void hardwareMap(HardwareMap h) { hardwareMap = h; } // setter
 
+    public FieldManager field() { return field; }
+    public void field(FieldManager.Alliance alliance) { field = new FieldManager(alliance); }
+
+    public Pose goal() { return field.goal(); }
+    public FieldManager.Alliance alliance() { return field.alliance(); }
+
+    /* readouts */
+    public double voltage() { return voltage.get(); }
 
 
     /* INTRINSIC VARIABLES */

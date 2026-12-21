@@ -7,15 +7,17 @@ import org.firstinspires.ftc.teamcode.robot.MissionControl;
 
 public class FieldManager {
     private MissionControl misCtrl = MissionControl.instance();
-    public enum Alliance { RED, BLUE }
 
+    public enum Alliance { RED, BLUE }
     private Alliance alliance;
 
-    private FieldManager(Alliance alliance) {
+    public FieldManager(Alliance alliance) {
         this.alliance = alliance;
     }
 
     /* GETTERS */
+
+    public Alliance alliance() { return alliance; }
 
     public Pose goal() {
         Pose pose = misCtrl.follower().pose();

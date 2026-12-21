@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.robot.hardware.devices;
 
 import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.PwmControl;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 
 import org.firstinspires.ftc.teamcode.robot.Constants;
@@ -23,6 +24,8 @@ public class AxonSV {
 
     private Controller activeController = Controller.IDLE;
 
+    public PositionConfig posCfg; public VelocityConfig velCfg; public PTPConfig ptpCfg; public MirrorConfig mirrorCfg;
+
     // periodically-updated trackers
     private AlphaBeta abEstimator = new AlphaBeta(Constants.Hardware.SV_AB_PARAMETERS);
     private double position = 0.0, xt = 0.0, vt = 0.0;
@@ -36,6 +39,7 @@ public class AxonSV {
         encoder = misCtrl.hardwareMap().get(AnalogInput.class, params.encoderName);
         maxVoltage = encoder.getMaxVoltage();
 
+        servo.setDirection(params.direction);
         servo.setPwmRange(new PwmControl.PwmRange(500, 2500));
 
         // tag update() for automatic calls
@@ -77,6 +81,16 @@ public class AxonSV {
 
     public void mirror() { activeController = Controller.MIRROR; }
 
+    /* FUNCTIONAL METHODS---CONTROLLER SETTERS */
+
+    public void controller(PositionConfig cfg) { posCfg = cfg; }
+
+    public void controller(VelocityConfig cfg) { velCfg = cfg; }
+
+    public void controller(PTPConfig cfg) { ptpCfg = cfg; }
+
+    public void controller(MirrorConfig cfg) { mirrorCfg = cfg; }
+
     /* FUNCTIONAL METHODS */
 
     // run every loop in MissionControl
@@ -99,7 +113,7 @@ public class AxonSV {
         }
         else if (activeController == Controller.MIRROR) {
             // mirrors any mode of the subject servo since all modes use positionCmd
-            d = params.mirrorCfg.servo.position();
+            d = mirrorCfg.servo.position();
         }
 
         positionCmd(d);
@@ -108,7 +122,7 @@ public class AxonSV {
     public void positionCmd(double degrees) {
         // apply external gearing
         double d = (degrees - params.offset) / params.gearing;
-        d = applyConstrain(degrees, params.posCfg.constrain);
+        d = applyConstrain(degrees, posCfg.constrain);
         double p = d / 350.0;
         // clip
         p = Math.max(0.0, Math.min(p, 1.0));
@@ -137,39 +151,32 @@ public class AxonSV {
     public static class Parameters {
         private String servoName;
         private String encoderName;
-
         public ConstrainMethod constrain;
+        public Servo.Direction direction;
         public double gearing, offset, degMin, degMax;
-        public PositionConfig posCfg; public VelocityConfig velCfg; public PTPConfig ptpCfg; public MirrorConfig mirrorCfg;
 
-        public Parameters(String servoName, String encoderName, ConstrainMethod constrain, double degMin, double degMax, double gearing, double offset) {
+        public Parameters(String servoName, String encoderName, ConstrainMethod constrain, Servo.Direction direction, double degMin, double degMax, double gearing, double offset) {
             this.servoName = servoName; this.encoderName = encoderName;
-            this.constrain = constrain;
+            this.constrain = constrain; this.direction = direction;
             this.gearing = gearing; this.offset = offset;
             this.degMin = degMin; this.degMax = degMax;
         }
 
-        public Parameters(String servoName, String encoderName, ConstrainMethod constrain, double degMin, double degMax, double gearing) {
-            this(servoName, encoderName, constrain, degMin, degMax, gearing, 0.0);
+        public Parameters(String servoName, String encoderName, ConstrainMethod constrain, Servo.Direction direction, double degMin, double degMax, double gearing) {
+            this(servoName, encoderName, constrain, direction, degMin, degMax, gearing, 0.0);
         }
 
-        public Parameters(String servoName, String encoderName, ConstrainMethod constrain, double degMin, double degMax) {
-            this(servoName, encoderName, constrain, degMin, degMax, 1.0, 0.0);
+        public Parameters(String servoName, String encoderName, ConstrainMethod constrain, Servo.Direction direction, double degMin, double degMax) {
+            this(servoName, encoderName, constrain, direction, degMin, degMax, 1.0, 0.0);
+        }
+
+        public Parameters(String servoName, String encoderName, ConstrainMethod constrain, Servo.Direction direction) {
+            this(servoName, encoderName, constrain, direction, 0.0, 350.0, 1.0, 0.0);
         }
 
         public Parameters(String servoName, String encoderName, ConstrainMethod constrain) {
-            this(servoName, encoderName, constrain, 0.0, 350.0, 1.0, 0.0);
+            this(servoName, encoderName, constrain, Servo.Direction.FORWARD, 0.0, 350.0, 1.0, 0.0);
         }
-
-        /* FUNCTIONAL METHODS---CONTROLLER SETTERS */
-
-        public void controller(PositionConfig cfg) { posCfg = cfg; }
-
-        public void controller(VelocityConfig cfg) { velCfg = cfg; }
-
-        public void controller(PTPConfig cfg) { ptpCfg = cfg; }
-
-        public void controller(MirrorConfig cfg) { mirrorCfg = cfg; }
     }
 
     /* CONTROLLER CONFIGS */

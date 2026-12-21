@@ -16,7 +16,7 @@ public class Debouncer {
 
     /* FUNCTIONAL METHODS */
 
-    public boolean update(boolean binary) {
+    public boolean calculate(boolean binary) {
         // apply in the correct direction
         // risen
         if (binary == params.posVal) { bucket += misCtrl.dt() / params.riseTime; }

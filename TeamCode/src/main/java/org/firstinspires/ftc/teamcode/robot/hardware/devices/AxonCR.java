@@ -31,6 +31,8 @@ public class AxonCR {
 
     private Controller activeController = Controller.IDLE;
 
+    public PositionConfig posCfg; public VelocityConfig velCfg; public MITConfig mitCfg; public MirrorConfig mirrorCfg;
+
     // periodically-updated trackers
     private AlphaBeta abEstimator = new AlphaBeta(Constants.Hardware.CR_AB_PARAMETERS);
     private double encoderAngle = 0.0, power = 0.0, torque = 0.0, pt = 0.0, vt = 0.0;
@@ -66,7 +68,7 @@ public class AxonCR {
         // set the current controller to position---future updates will aim at position
         activeController = Controller.POSITION;
         // instantiate pos controller
-        if (posPid == null) posPid = new PID(params.posCfg.gains, params.posCfg.params);
+        if (posPid == null) posPid = new PID(posCfg.gains, posCfg.params);
         // change setpoint
         pt = degrees;
         posPid.changeSetpoint(degrees);
@@ -78,7 +80,7 @@ public class AxonCR {
         // set the current controller to velocity---future updates will aim at position
         activeController = Controller.VELOCITY;
         // instantiate pos controller
-        if (velPid == null) velPid = new PID(params.velCfg.gains, params.velCfg.params);
+        if (velPid == null) velPid = new PID(velCfg.gains, velCfg.params);
         // change setpoint
         vt = degreesPerSecond;
         velPid.changeSetpoint(degreesPerSecond);
@@ -96,7 +98,7 @@ public class AxonCR {
         // set the current controller to ptp
         activeController = Controller.MIT;
         // instantiate pos controller
-        if (mitController == null) mitController = new MITController(params.mitCfg.params);
+        if (mitController == null) mitController = new MITController(mitCfg.params);
         // change setpoints
         pt = degrees; vt = degreesPerSecond;
         mitController.position(degrees); mitController.velocity(degreesPerSecond);
@@ -105,6 +107,16 @@ public class AxonCR {
     public void mirror() { activeController = Controller.MIRROR; }
 
     private double encoderDegrees() {  return encoder.getVoltage() / maxVoltage * 360.0; }
+
+    /* FUNCTIONAL METHODS---CONTROLLER SETTERS */
+
+    public void controller(PositionConfig cfg) { posCfg = cfg; }
+
+    public void controller(VelocityConfig cfg) { velCfg = cfg; }
+
+    public void controller(MITConfig cfg) { mitCfg = cfg; }
+
+    public void controller(MirrorConfig cfg) { mirrorCfg = cfg; }
 
     /* FUNCTIONAL METHODS */
 
@@ -167,7 +179,6 @@ public class AxonCR {
         private ServoType servoType;
 
         public double gearing, offset, degMin, degMax;
-        public PositionConfig posCfg; public VelocityConfig velCfg; public MITConfig mitCfg; public MirrorConfig mirrorCfg;
 
         public Parameters(String servoName, String encoderName, ServoType servoType, double degMin, double degMax, double gearing, double offset) {
             this.servoName = servoName; this.servoType = servoType; this.encoderName = encoderName;
@@ -186,16 +197,6 @@ public class AxonCR {
         public Parameters(String servoName, String encoderName, ServoType servoType) {
             this(servoName, encoderName, servoType, 0.0, 350.0, 1.0, 0.0);
         }
-
-        /* FUNCTIONAL METHODS---CONTROLLER SETTERS */
-
-        public void controller(PositionConfig cfg) { posCfg = cfg; }
-
-        public void controller(VelocityConfig cfg) { velCfg = cfg; }
-
-        public void controller(MITConfig cfg) { mitCfg = cfg; }
-
-        public void controller(MirrorConfig cfg) { mirrorCfg = cfg; }
     }
 
     /* CONTROLLER CONFIGS */

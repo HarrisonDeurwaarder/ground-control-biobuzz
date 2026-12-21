@@ -25,12 +25,15 @@ public class Motor {
     private PID posPid, velPid;
 
     private MissionControl misCtrl = MissionControl.instance();
-    public enum Controller { IDLE, POSITION, VELOCITY, TORQUE, MIT, MIRROR }
 
+    public enum Controller { IDLE, POSITION, VELOCITY, TORQUE, MIT, MIRROR }
     private Controller activeController = Controller.IDLE;
 
+
+    private PositionConfig posCfg; private VelocityConfig velCfg; private MITConfig mitCfg; private MirrorConfig mirrorCfg;
     private AlphaBeta abEstimator = new AlphaBeta(Constants.Hardware.MOTOR_AB_PARAMETERS);
     private double power, torque, vt, pt;
+    private DcMotorSimple.Direction cachedDirection;
 
     // DEFAULT RPMS
 
@@ -43,6 +46,9 @@ public class Motor {
         // instantiate devices
         motor = misCtrl.hardwareMap().get(DcMotorEx.class, params.name);
         ticksPerRev = motor.getMotorType().getTicksPerRev();
+
+        motor.setDirection(params.direction);
+        cachedDirection = params.direction;
 
         // attach a periodic current getter
         current = misCtrl.new Readout<>(
@@ -70,7 +76,7 @@ public class Motor {
         // set the current controller to position---future updates will aim at position
         activeController = Controller.POSITION;
         // instantiate pos controller
-        if (posPid == null) posPid = new PID(params.posCfg.gains, params.posCfg.params);
+        if (posPid == null) posPid = new PID(posCfg.gains, posCfg.params);
         // change setpoint
         pt = rotations;
         posPid.changeSetpoint(rotations);
@@ -82,7 +88,7 @@ public class Motor {
         // set the current controller to velocity
         activeController = Controller.VELOCITY;
         // instantiate pos controller
-        if (velPid == null) velPid = new PID(params.velCfg.gains, params.velCfg.params);
+        if (velPid == null) velPid = new PID(velCfg.gains, velCfg.params);
         // change setpoint
         vt = rpm;
         velPid.changeSetpoint(rpm);
@@ -101,7 +107,7 @@ public class Motor {
         // set the current controller to ptp
         activeController = Controller.MIT;
         // instantiate pos controller
-        if (mitController == null) mitController = new MITController(params.mitCfg.params);
+        if (mitController == null) mitController = new MITController(mitCfg.params);
         // change setpoints
         pt = rotations; vt = rpm;
         mitController.position(rotations); mitController.velocity(rpm);
@@ -113,6 +119,12 @@ public class Motor {
     public void update() {
         // first update the velocity estimate, derived from the AB filter
         abEstimator.update(position());
+
+        // FLIP DIRECTION ON PANELS CHANGE
+        if (cachedDirection != params.direction) {
+            motor.setDirection(params.direction);
+            cachedDirection = params.direction;
+        }
 
         // APPLY CORRECT CONTROLLER */
 
@@ -138,10 +150,20 @@ public class Motor {
         }
         else if (activeController == Controller.MIRROR) {
             // mirrors any mode of the subject motor since all modes use torqueCmd
-            torque = params.mirrorCfg.motor.torque();
+            torque = mirrorCfg.motor.torque();
             torqueCmd(torque);
         }
     }
+
+    /* FUNCTIONAL METHODS---CONTROLLER SETTERS */
+
+    public void controller(PositionConfig cfg) { posCfg = cfg; }
+
+    public void controller(VelocityConfig cfg) { velCfg = cfg; }
+
+    public void controller(MITConfig cfg) { mitCfg = cfg; }
+
+    public void controller(MirrorConfig cfg) { mirrorCfg = cfg; }
 
     /* HELPER METHODS */
 
@@ -153,7 +175,7 @@ public class Motor {
         double p = tauT + omegaT;
 
         // clip
-        p = Math.max(0.0, Math.min(p, 1.0));
+        p = Math.signum(p) * Math.min(Math.abs(p), params.maxPower);
         // only update on an endpoint or above the minimum increment
         if (Math.abs(power - p) >= Constants.Hardware.MOTOR_MIN_UPDATE_DELTA || p == 0.0 || p == 1.0) {
             power = p; motor.setPower(power);
@@ -165,42 +187,35 @@ public class Motor {
     public static class Parameters {
         private String name;
 
-        public double gearing, offset;
+        public double gearing, maxPower, offset;
         public DcMotorSimple.Direction direction;
         public DcMotor.ZeroPowerBehavior zpb;
-        public PositionConfig posCfg; public VelocityConfig velCfg; public MITConfig mitCfg; public MirrorConfig mirrorCfg;
 
         /* CONSTRUCTORS */
 
-        public Parameters(String name, double gearing, DcMotorSimple.Direction direction, DcMotor.ZeroPowerBehavior zeroPowerBehavior, double offset) {
-            this.name = name; this.direction = direction; zpb = zeroPowerBehavior; this.gearing = gearing; this.offset = offset;
+        public Parameters(String name, double gearing, DcMotorSimple.Direction direction, DcMotor.ZeroPowerBehavior zeroPowerBehavior, double maxPower, double offset) {
+            this.name = name; this.direction = direction; zpb = zeroPowerBehavior; this.gearing = gearing; this.maxPower = maxPower; this.offset = offset;
+        }
+
+        public Parameters(String name, double gearing, DcMotorSimple.Direction direction, DcMotor.ZeroPowerBehavior zeroPowerBehavior, double maxPower) {
+            this(name, gearing, direction, zeroPowerBehavior, maxPower, 0.0);
         }
 
         public Parameters(String name, double gearing, DcMotorSimple.Direction direction, DcMotor.ZeroPowerBehavior zeroPowerBehavior) {
-            this(name, gearing, direction, zeroPowerBehavior, 0.0);
+            this(name, gearing, direction, zeroPowerBehavior, 1.0, 0.0);
         }
 
         public Parameters(String name, double gearing, DcMotorSimple.Direction direction) {
-            this(name, gearing, direction, DcMotor.ZeroPowerBehavior.FLOAT, 0.0);
+            this(name, gearing, direction, DcMotor.ZeroPowerBehavior.FLOAT, 1.0, 0.0);
         }
 
         public Parameters(String name, double gearing) {
-            this(name, gearing, DcMotorSimple.Direction.FORWARD, DcMotor.ZeroPowerBehavior.FLOAT, 0.0);
+            this(name, gearing, DcMotorSimple.Direction.FORWARD, DcMotor.ZeroPowerBehavior.FLOAT, 1.0, 0.0);
         }
 
         public Parameters(String name) {
-            this(name, RPM6000, DcMotorSimple.Direction.FORWARD, DcMotor.ZeroPowerBehavior.FLOAT, 0.0);
+            this(name, RPM6000, DcMotorSimple.Direction.FORWARD, DcMotor.ZeroPowerBehavior.FLOAT, 1.0, 0.0);
         }
-
-        /* FUNCTIONAL METHODS---CONTROLLER SETTERS */
-
-        public void controller(PositionConfig cfg) { posCfg = cfg; }
-
-        public void controller(VelocityConfig cfg) { velCfg = cfg; }
-
-        public void controller(MITConfig cfg) { mitCfg = cfg; }
-
-        public void controller(MirrorConfig cfg) { mirrorCfg = cfg; }
     }
 
     /* CONTROLLER CONFIGS */
