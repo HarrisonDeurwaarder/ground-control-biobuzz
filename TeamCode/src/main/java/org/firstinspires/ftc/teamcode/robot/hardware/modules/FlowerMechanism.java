@@ -47,14 +47,6 @@ public class FlowerMechanism {
 
     public void update() { servo.update(); }
 
-    public void stow() { state(State.STOWED); }
-
-    public void deploy() { state(State.DEPLOYED); }
-
-    public void toggle() {
-        state((state == State.DEPLOYED) ? State.STOWED : State.DEPLOYED);
-    }
-
     /* NESTED CLASSES */
 
     public static class Parameters {

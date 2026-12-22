@@ -25,6 +25,7 @@ public class Mechanisms {
 
     private MissionControl misCtrl = MissionControl.instance();
 
+    private boolean tracking = true;
 
     /* CONSTRUCTORS */
 
@@ -50,4 +51,12 @@ public class Mechanisms {
 
         if (autoBind) misCtrl.bind(this::update);
     }
+
+    /* GETTERS & SETTERS */
+
+
+
+    /* FUNCTIONAL METHODS---PROXY FOR MECHANISM ACTIVATIONS */
+
+
 }

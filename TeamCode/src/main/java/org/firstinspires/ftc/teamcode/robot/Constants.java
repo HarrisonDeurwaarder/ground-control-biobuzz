@@ -107,6 +107,9 @@ public class Constants {
     public static class MissionControl {
         private MissionControl() { throw new AssertionError("No instances"); }
 
+        // runtime
+        public static LowPassFilter.Parameters RUNTIME_FILTER_PARAMETERS = new LowPassFilter.Parameters(0.5);
+
         // DT
         public static long MIN_DT = 1_000_000L;
         public static long MAX_DT = 50_000_000L;

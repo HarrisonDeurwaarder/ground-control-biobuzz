@@ -36,6 +36,7 @@ public class BeamBreak {
         if (parameters.debouncerParams != null) debouncer = new Debouncer(parameters.debouncerParams);
 
         if (autoBind) measurement = misCtrl.new Readout<>(
+            "beambreak",
             this::read,
             !params.brokenState,
             Constants.Hardware.BEAMBREAK_UPDATE_PERIOD,

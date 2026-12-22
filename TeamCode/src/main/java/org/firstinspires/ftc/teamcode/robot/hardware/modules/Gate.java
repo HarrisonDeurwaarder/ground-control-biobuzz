@@ -46,10 +46,6 @@ public class Gate {
 
     public void update() { servo.update(); }
 
-    public void feed() { state(State.FEED); }
-
-    public void hold() { state(State.HOLD); }
-
     /* NESTED CLASSES */
 
     public static class Parameters {

@@ -52,6 +52,7 @@ public class Motor {
 
         // attach a periodic current getter
         current = misCtrl.new Readout<>(
+                "motorCurrent",
                 () -> motor.getCurrent(CurrentUnit.AMPS),
                 0.0,
                 Constants.Hardware.CURRENT_UPDATE_PERIOD,
