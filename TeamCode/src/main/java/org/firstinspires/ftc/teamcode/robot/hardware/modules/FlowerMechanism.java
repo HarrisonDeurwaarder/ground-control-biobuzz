@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.robot.hardware.modules;
 
+import org.firstinspires.ftc.teamcode.robot.MissionControl;
 import org.firstinspires.ftc.teamcode.robot.hardware.devices.AxonSV;
 
 public class FlowerMechanism {
@@ -9,14 +10,21 @@ public class FlowerMechanism {
     public enum State { DEPLOYED, STOWED }
     private State state;
 
+    private MissionControl misCtrl = MissionControl.instance();
+
     /* CONSTRUCTORS */
 
-    public FlowerMechanism(Parameters parameters) {
+    public FlowerMechanism(Parameters parameters, boolean autoBind) {
         params = parameters;
         // instantiate devices
-        servo = new AxonSV(params.servoParams);
-        servo.controller(params.servoController);
+        servo = new AxonSV(params.servoParams, false);
+        state(State.STOWED);
+
+        // conditionally bind instance to a MissionControl Task
+        if (autoBind) misCtrl.bind(this::update);
     }
+
+    public FlowerMechanism(Parameters parameters) { this(parameters, true); }
 
     /* GETTERS */
 
@@ -37,6 +45,8 @@ public class FlowerMechanism {
         }
     }
 
+    public void update() { servo.update(); }
+
     public void stow() { state(State.STOWED); }
 
     public void deploy() { state(State.DEPLOYED); }
@@ -49,11 +59,10 @@ public class FlowerMechanism {
 
     public static class Parameters {
         public AxonSV.Parameters servoParams;
-        public AxonSV.PositionConfig servoController;
         public double stowedDeg, deployedDeg;
 
-        public Parameters(AxonSV.Parameters servoParameters, AxonSV.PositionConfig servoController, double stowedDegrees, double deployedDegrees) {
-            servoParams = servoParameters; this.servoController = servoController; stowedDeg = stowedDegrees; deployedDeg = deployedDegrees;
+        public Parameters(AxonSV.Parameters servoParameters, double stowedDegrees, double deployedDegrees) {
+            servoParams = servoParameters; stowedDeg = stowedDegrees; deployedDeg = deployedDegrees;
         }
     }
 }

@@ -23,12 +23,14 @@ public class Turret {
     public Turret(Parameters parameters, boolean autoBind) {
         params = parameters;
         // instantiate devices
-        servo1 = new AxonSV(params.servo1Params);
-        servo2 = new AxonSV(params.servo2Params);
+        servo1 = new AxonSV(params.servo1Params, false);
+        servo2 = new AxonSV(params.servo2Params, false);
 
         // conditionally bind instance to a MissionControl Task
         if (autoBind) misCtrl.bind(this::update);
     }
+
+    public Turret(Parameters parameters) { this(parameters, true); }
 
     /* GETTERS & SETTERS */
 
@@ -68,6 +70,9 @@ public class Turret {
             xt = position();
             servo1.idle(); servo2.idle();
         }
+
+        servo1.update();
+        servo2.update();
     }
 
     /* NESTED CLASSES */

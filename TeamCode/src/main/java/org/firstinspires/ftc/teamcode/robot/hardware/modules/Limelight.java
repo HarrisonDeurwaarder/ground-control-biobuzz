@@ -19,15 +19,20 @@ public class Limelight {
 
     /* CONSTRUCTORS */
 
-    public Limelight(Parameters parameters) {
+    public Limelight(Parameters parameters, boolean autoBind) {
         params = parameters;
         // instantiate devices
         limelight = misCtrl.hardwareMap().get(Limelight3A.class, params.limelightName);
-        servo = new AxonSV(params.servoParams);
+        servo = new AxonSV(params.servoParams, false);
 
         limelight.setPollRateHz(parameters.hz);
         limelight.start();
+
+        // conditionally bind instance to a MissionControl Task
+        if (autoBind) misCtrl.bind(this::update);
     }
+
+    public Limelight(Parameters parameters) { this(parameters, true); }
 
     /* GETTERS */
 
@@ -53,6 +58,8 @@ public class Limelight {
             servo.position(params.hiveDeg);
         }
     }
+
+    public void update() { servo.update(); }
 
     /* NESTED CLASSES */
 

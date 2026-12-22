@@ -24,7 +24,7 @@ public class AxonSV {
 
     private Controller activeController = Controller.IDLE;
 
-    public PositionConfig posCfg; public VelocityConfig velCfg; public PTPConfig ptpCfg; public MirrorConfig mirrorCfg;
+    public MirrorConfig mirrorCfg;
 
     // periodically-updated trackers
     private AlphaBeta abEstimator = new AlphaBeta(Constants.Hardware.SV_AB_PARAMETERS);
@@ -83,12 +83,6 @@ public class AxonSV {
 
     /* FUNCTIONAL METHODS---CONTROLLER SETTERS */
 
-    public void controller(PositionConfig cfg) { posCfg = cfg; }
-
-    public void controller(VelocityConfig cfg) { velCfg = cfg; }
-
-    public void controller(PTPConfig cfg) { ptpCfg = cfg; }
-
     public void controller(MirrorConfig cfg) { mirrorCfg = cfg; }
 
     /* FUNCTIONAL METHODS */
@@ -122,7 +116,7 @@ public class AxonSV {
     public void positionCmd(double degrees) {
         // apply external gearing
         double d = (degrees - params.offset) / params.gearing;
-        d = applyConstrain(degrees, posCfg.constrain);
+        d = applyConstrain(d, params.constrain);
         double p = d / 350.0;
         // clip
         p = Math.max(0.0, Math.min(p, 1.0));
@@ -132,6 +126,10 @@ public class AxonSV {
             servo.setPosition(p);
         }
     }
+
+    public void enable() { servo.setPwmEnable(); }
+
+    public void disable() { servo.setPwmDisable(); }
 
     /* HELPERS */
 
@@ -180,24 +178,6 @@ public class AxonSV {
     }
 
     /* CONTROLLER CONFIGS */
-
-    public static class PositionConfig {
-        public ConstrainMethod constrain;
-
-        public PositionConfig(ConstrainMethod constrain) { this.constrain = constrain; }
-    }
-
-    public static class VelocityConfig {
-        public ConstrainMethod constrain;
-
-        public VelocityConfig(ConstrainMethod constrain) { this.constrain = constrain; }
-    }
-
-    public static class PTPConfig {
-        public ConstrainMethod constrain;
-
-        public PTPConfig(ConstrainMethod constrain) { this.constrain = constrain; }
-    }
 
     public static class MirrorConfig {
         public AxonSV servo;

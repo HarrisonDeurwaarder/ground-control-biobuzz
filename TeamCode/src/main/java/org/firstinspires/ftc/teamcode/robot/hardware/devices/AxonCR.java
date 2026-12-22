@@ -163,6 +163,10 @@ public class AxonCR {
         }
     }
 
+    public void enable() { servo.setPwmEnable(); }
+
+    public void disable() { servo.setPwmDisable(); }
+
     /* HELPER METHODS */
 
     private void updateRotations(double candidateAngle) {

@@ -15,14 +15,18 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.robot.core.control.controllers.PID;
 import org.firstinspires.ftc.teamcode.robot.core.control.filters.AlphaBeta;
+import org.firstinspires.ftc.teamcode.robot.core.control.filters.Debouncer;
 import org.firstinspires.ftc.teamcode.robot.core.control.filters.Hysteresis;
 import org.firstinspires.ftc.teamcode.robot.core.control.filters.LowPassFilter;
 import org.firstinspires.ftc.teamcode.robot.core.control.filters.VariableTimestampLPF;
 import org.firstinspires.ftc.teamcode.robot.core.math.linalg.Point;
 import org.firstinspires.ftc.teamcode.robot.core.models.LinearInterpolation;
 import org.firstinspires.ftc.teamcode.robot.hardware.devices.AxonSV;
+import org.firstinspires.ftc.teamcode.robot.hardware.devices.BeamBreak;
 import org.firstinspires.ftc.teamcode.robot.hardware.devices.Motor;
+import org.firstinspires.ftc.teamcode.robot.hardware.modules.FlowerMechanism;
 import org.firstinspires.ftc.teamcode.robot.hardware.modules.Flywheel;
+import org.firstinspires.ftc.teamcode.robot.hardware.modules.Gate;
 import org.firstinspires.ftc.teamcode.robot.hardware.modules.Hood;
 import org.firstinspires.ftc.teamcode.robot.hardware.modules.IntakeStages;
 import org.firstinspires.ftc.teamcode.robot.hardware.modules.OctocanumDropPods;
@@ -306,6 +310,47 @@ public class Constants {
                 3.5, // ready-classification tolerance
                 5.0, // asymmetry tolerance
                 200.0 // target drop-pod speed, deg/sec
+        );
+
+        public static AxonSV.Parameters FLOWER_SERVO_PARAMETERS = new AxonSV.Parameters(
+                "flower", "flowerEncoder", AxonSV.ConstrainMethod.NONE,
+                Servo.Direction.FORWARD,
+                0.0, 360.0, // hard limits---unnecessary for binary-position servo
+                1.0, // gearing
+                0.0 // offset
+        );
+        public static FlowerMechanism.Parameters FLOWER_PARAMETERS = new FlowerMechanism.Parameters(
+                FLOWER_SERVO_PARAMETERS,
+                0.0, // stowed position, degrees
+                0.0 // deployed position, degrees
+        );
+
+        public static Debouncer.Parameters DEBOUNCER_PARAMETERS = new Debouncer.Parameters(
+                10L, 40L, // rise/fall time, millis
+                true
+        );
+        public static BeamBreak.Parameters FRONT_BEAM_BREAK_PARAMETERS = new BeamBreak.Parameters(
+                "frontTransmitter", "frontReceiver",
+                DEBOUNCER_PARAMETERS,
+                true
+        );
+        public static BeamBreak.Parameters BACK_BEAM_BREAK_PARAMETERS = new BeamBreak.Parameters(
+                "backTransmitter", "backReceiver",
+                DEBOUNCER_PARAMETERS,
+                true
+        );
+
+        public static AxonSV.Parameters GATE_SERVO_PARAMETERS = new AxonSV.Parameters(
+                "gate", "gateEncoder", AxonSV.ConstrainMethod.NONE,
+                Servo.Direction.FORWARD,
+                0.0, 360.0, // hard limits---unnecessary for binary-position servo
+                1.0, // gearing
+                0.0 // offset
+        );
+        public static Gate.Parameters GATE_PARAMETERS = new Gate.Parameters(
+                GATE_SERVO_PARAMETERS,
+                0.0, // feed position, degrees
+                0.0 // hold position, degrees
         );
     }
 

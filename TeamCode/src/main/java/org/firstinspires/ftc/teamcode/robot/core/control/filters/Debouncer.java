@@ -19,9 +19,9 @@ public class Debouncer {
     public boolean calculate(boolean binary) {
         // apply in the correct direction
         // risen
-        if (binary == params.posVal) { bucket += misCtrl.dt() / params.riseTime; }
+        if (binary == params.posVal) { bucket += misCtrl.dtMillis() / params.rise; }
         // fallen
-        else { bucket -= misCtrl.dt() / params.fallTime; }
+        else { bucket -= misCtrl.dtMillis() / params.fall; }
 
         // update output
         if (bucket >= 1.0) { output = true; }
@@ -37,15 +37,15 @@ public class Debouncer {
     /* NESTED CLASSES */
 
     public static class Parameters {
-        double riseTime, fallTime;
+        double rise, fall;
         boolean posVal;
 
-        public Parameters(double riseSec, double fallSec, boolean positiveValue) {
-            riseTime = riseSec; fallTime = fallSec; posVal = positiveValue;
+        public Parameters(long riseMs, long fallMs, boolean positiveValue) {
+            rise = riseMs; fall = fallMs; posVal = positiveValue;
         }
 
-        public Parameters(double riseSec, double fallSec) {
-            this(riseSec, fallSec, true);
+        public Parameters(long riseMs, long fallMs) {
+            this(riseMs, fallMs, true);
         }
     }
 }

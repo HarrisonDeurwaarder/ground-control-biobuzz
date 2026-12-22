@@ -24,11 +24,13 @@ public class IntakeStages {
     public IntakeStages(Parameters parameters, boolean autoBind) {
         params = parameters;
         // instantiate devices
-        motor = new Motor(params.motorParams);
+        motor = new Motor(params.motorParams, false);
         state(State.IDLE);
 
         if (autoBind) misCtrl.bind(this::update);
     }
+
+    public IntakeStages(Parameters parameters) { this(parameters, true); }
 
     /* GETTERS & SETTERS */
 
@@ -63,7 +65,6 @@ public class IntakeStages {
             }
         }
 
-
         /* send proper torque command */
         if (state == State.INTAKE) {
             motor.torque(params.intakeTorque);
@@ -74,6 +75,8 @@ public class IntakeStages {
         else if (state == State.IDLE) {
             motor.idle();
         }
+
+        motor.update();
     }
 
     public void jamGuard(JamConfig config) {

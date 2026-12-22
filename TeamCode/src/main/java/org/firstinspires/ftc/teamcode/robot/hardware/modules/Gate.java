@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.robot.hardware.modules;
 
+import org.firstinspires.ftc.teamcode.robot.MissionControl;
 import org.firstinspires.ftc.teamcode.robot.hardware.devices.AxonSV;
 
 public class Gate {
@@ -9,14 +10,20 @@ public class Gate {
     public enum State { FEED, HOLD }
     private State state;
 
+    private MissionControl misCtrl = MissionControl.instance();
+
     /* CONSTRUCTORS */
 
-    public Gate(Parameters parameters) {
+    public Gate(Parameters parameters, boolean autoBind) {
         params = parameters;
         // instantiate devices
-        servo = new AxonSV(params.servoParams);
+        servo = new AxonSV(params.servoParams, false);
 
+        // conditionally bind instance to a MissionControl Task
+        if (autoBind) misCtrl.bind(this::update);
     }
+
+    public Gate(Parameters parameters) { this(parameters, true); }
 
     /* GETTERS */
 
@@ -36,6 +43,8 @@ public class Gate {
             servo.position(params.holdDeg);
         }
     }
+
+    public void update() { servo.update(); }
 
     public void feed() { state(State.FEED); }
 

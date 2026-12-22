@@ -32,13 +32,19 @@ public class Flywheel {
     private boolean shotDetected;
     private Timer detectionTimer;
 
+    private static final Motor.VelocityConfig NULL_CONTROLLER = new Motor.VelocityConfig(new PID.Gains(0.0, 0.0, 0.0));
+
     /* CONSTRUCTORS */
 
     public Flywheel(Parameters parameters, boolean autoBind) {
         params = parameters;
         // instantiate devices
-        motor1 = new Motor(params.motor1Params);
-        motor2 = new Motor(params.motor2Params);
+        motor1 = new Motor(params.motor1Params, false);
+        motor2 = new Motor(params.motor2Params, false);
+        // set to nonresponsive controller
+        motor1.controller(NULL_CONTROLLER); motor2.controller(NULL_CONTROLLER);
+
+        state(State.IDLE);
 
         // technically, no shots can be detected for the first millis of instantiation, but nobody cares :)
         detectionTimer = new Timer();
@@ -47,6 +53,8 @@ public class Flywheel {
         // conditionally bind instance to a MissionControl Task
         if (autoBind) misCtrl.bind(this::update);
     }
+
+    public Flywheel(Parameters parameters) { this(parameters, true); }
 
     /* GETTERS & SETTERS */
 
@@ -116,6 +124,8 @@ public class Flywheel {
 
         // save last angular velocity for shot calculations
         lastOmega = velocity();
+
+        motor1.update(); motor2.update();
     }
 
     public void shotDetector(ShotDetectionConfig config) {

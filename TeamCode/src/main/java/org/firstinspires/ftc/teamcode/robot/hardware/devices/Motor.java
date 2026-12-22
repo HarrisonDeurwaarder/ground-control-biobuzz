@@ -155,18 +155,6 @@ public class Motor {
         }
     }
 
-    /* FUNCTIONAL METHODS---CONTROLLER SETTERS */
-
-    public void controller(PositionConfig cfg) { posCfg = cfg; }
-
-    public void controller(VelocityConfig cfg) { velCfg = cfg; }
-
-    public void controller(MITConfig cfg) { mitCfg = cfg; }
-
-    public void controller(MirrorConfig cfg) { mirrorCfg = cfg; }
-
-    /* HELPER METHODS */
-
     public void torqueCmd(double torque) {
         double vRatio = misCtrl.voltage() / 12.0; // current voltage / max voltage
         double tauT = torque / (Constants.Hardware.GOBILDA_YELLOWJACKET.stallTorque * vRatio * params.gearing);
@@ -181,6 +169,20 @@ public class Motor {
             power = p; motor.setPower(power);
         }
     }
+
+    public void enable() { motor.setMotorEnable(); }
+
+    public void disable() { motor.setMotorDisable(); }
+
+    /* FUNCTIONAL METHODS---CONTROLLER SETTERS */
+
+    public void controller(PositionConfig cfg) { posCfg = cfg; }
+
+    public void controller(VelocityConfig cfg) { velCfg = cfg; }
+
+    public void controller(MITConfig cfg) { mitCfg = cfg; }
+
+    public void controller(MirrorConfig cfg) { mirrorCfg = cfg; }
 
     /* NESTED CLASSES */
 

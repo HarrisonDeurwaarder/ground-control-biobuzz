@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.robot.hardware.modules;
 
+import org.firstinspires.ftc.teamcode.robot.MissionControl;
 import org.firstinspires.ftc.teamcode.robot.hardware.devices.AxonSV;
 
 public class OctocanumDropPods {
@@ -9,12 +10,19 @@ public class OctocanumDropPods {
     public enum State { MECANUM, TRACTION }
     private State state;
 
-    public OctocanumDropPods(Parameters parameters) {
+    private MissionControl misCtrl = MissionControl.instance();
+
+    public OctocanumDropPods(Parameters parameters, boolean autoBind) {
         params = parameters;
         // instantiate devices
-        leftServo = new AxonSV(params.leftServoParams);
-        rightServo = new AxonSV(params.rightServoParams);
+        leftServo = new AxonSV(params.leftServoParams, false);
+        rightServo = new AxonSV(params.rightServoParams, false);
+
+        // conditionally bind instance to a MissionControl Task
+        if (autoBind) misCtrl.bind(this::update);
     }
+
+    public OctocanumDropPods(Parameters parameters) { this(parameters, true); }
 
     /* GETTERS */
 
@@ -53,6 +61,8 @@ public class OctocanumDropPods {
             rightServo.pointToPoint(params.tractionDeg, params.degPerSec);
         }
     }
+
+    public void update() { leftServo.update(); rightServo.update(); }
 
     /* NESTED CLASSES */
 

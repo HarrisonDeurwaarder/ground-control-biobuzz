@@ -27,6 +27,8 @@ public class Hood {
         if (autoBind) misCtrl.bind(this::update);
     }
 
+    public Hood(Parameters parameters) { this(parameters, true); }
+
     /* GETTERS & SETTERS */
 
     public State state() { return state; }
@@ -58,6 +60,8 @@ public class Hood {
             servo.position(xt);
         }
         else { xt = position(); servo.idle(); }
+
+        servo.update();
     }
 
 

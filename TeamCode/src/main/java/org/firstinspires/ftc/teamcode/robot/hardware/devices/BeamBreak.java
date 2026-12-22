@@ -43,12 +43,14 @@ public class BeamBreak {
         );
     }
 
+    public BeamBreak(Parameters parameters) { this(parameters, true); }
+
     /* GETTERS */
 
     public boolean read() {
         boolean out = beam.getState() == params.brokenState;
         // conditionally run through a debouncer
-        if (usingDebouncer) out = debouncer.update(out);
+        if (usingDebouncer) out = debouncer.calculate(out);
 
         // update edge-detection tracker
         lastMeas = meas;
